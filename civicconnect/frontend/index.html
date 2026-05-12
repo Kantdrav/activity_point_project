@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CivicConnect</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+      :root { --bg: #f5f7ff; --card: #ffffff; --ink: #18203a; --muted: #68708c; --accent: #5b6cff; --accent-2: #0ea5a8; --line: #dde3f1; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: linear-gradient(135deg, #eef2ff, #f7fbff 50%, #eefcf9); color: var(--ink); }
+      .shell { max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; }
+      .hero, .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+      .panel, .card { background: rgba(255,255,255,0.92); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 18px 42px rgba(29, 42, 84, 0.08); }
+      .panel { padding: 20px; }
+      .card { padding: 16px; margin-top: 12px; }
+      h1, h2 { margin: 0 0 12px; }
+      p { color: var(--muted); line-height: 1.6; }
+      .field { display: grid; gap: 8px; margin-bottom: 12px; }
+      input, select, button, textarea { font: inherit; border-radius: 12px; border: 1px solid var(--line); padding: 12px 14px; }
+      textarea { min-height: 92px; resize: vertical; }
+      button { background: var(--accent); color: white; border: none; cursor: pointer; }
+      button.alt { background: var(--accent-2); }
+      button.ghost { background: white; color: var(--ink); border: 1px solid var(--line); }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .badge { display: inline-block; padding: 6px 10px; border-radius: 999px; background: #edf1ff; color: var(--accent); font-size: 12px; }
+      .muted { color: var(--muted); }
+      .timeline { display: grid; gap: 10px; margin-top: 12px; }
+      .chip { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: #e8fffb; color: #0f766e; font-size: 12px; }
+      .error { color: #b42318; }
+      .success { color: #0f766e; }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <div class="hero">
+        <section class="panel">
+          <span class="badge">Community event platform</span>
+          <h1>CivicConnect</h1>
+          <p>Organize volunteer drives, civic campaigns, and local events with registrations and organizer controls.</p>
+        </section>
+        <section class="panel">
+          <h2>{{ isAuthed ? 'Profile' : 'Login / Register' }}</h2>
+          <div v-if="!isAuthed">
+            <div class="field"><input v-model="auth.name" placeholder="Full name" /></div>
+            <div class="field"><input v-model="auth.email" placeholder="Email" /></div>
+            <div class="field"><input v-model="auth.password" type="password" placeholder="Password" /></div>
+            <div class="field"><select v-model="auth.role"><option>member</option><option>organizer</option></select></div>
+            <div class="row"><button @click="register">Create account</button><button class="alt" @click="login">Login</button></div>
+          </div>
+          <div v-else>
+            <p><strong>{{ me.name }}</strong><br />{{ me.email }}<br />{{ me.role }}</p>
+            <button class="ghost" @click="logout">Logout</button>
+          </div>
+          <p :class="messageType">{{ message }}</p>
+        </section>
+      </div>
+
+      <div class="grid" v-if="isAuthed">
+        <section class="panel">
+          <h2>Create event</h2>
+          <div class="field"><input v-model="eventForm.title" placeholder="Title" /></div>
+          <div class="field"><input v-model="eventForm.category" placeholder="Category" /></div>
+          <div class="field"><input v-model="eventForm.venue" placeholder="Venue" /></div>
+          <div class="field"><input v-model="eventForm.starts_at" placeholder="Starts at" /></div>
+          <div class="field"><textarea v-model="eventForm.description" placeholder="Description"></textarea></div>
+          <button @click="saveEvent">Save</button>
+        </section>
+        <section class="panel">
+          <h2>Register for events</h2>
+          <div class="field">
+            <select v-model="registrationForm.event_id">
+              <option value="">Select event</option>
+              <option v-for="item in events" :value="item.id" :key="item.id">{{ item.title }}</option>
+            </select>
+          </div>
+          <button @click="registerEvent">Register</button>
+          <div class="timeline">
+            <div v-for="item in registrations" :key="item.id" class="card">
+              <strong>Registration #{{ item.id }}</strong>
+              <p>Event ID: {{ item.event_id }}</p>
+              <button class="alt" @click="cancelRegistration(item.id)">Cancel</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Events</h2>
+          <div v-for="item in events" :key="item.id" class="card">
+            <span class="chip">{{ item.category }}</span>
+            <strong>{{ item.title }}</strong>
+            <p>{{ item.venue }} · {{ item.starts_at }}</p>
+            <p>{{ item.description || 'No description.' }}</p>
+            <div class="row"><button class="ghost" @click="editEvent(item)">Edit</button><button class="alt" @click="deleteEvent(item.id)">Delete</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

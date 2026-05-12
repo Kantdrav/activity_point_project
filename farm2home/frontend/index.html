@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Farm2Home</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+      :root { --bg: #f8f6f0; --card: #ffffff; --ink: #1f241d; --muted: #66715f; --accent: #4f7a3c; --accent-2: #b25d2f; --line: #e4dccd; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: linear-gradient(135deg, #f3f8e9, #faf6ef 50%, #eef8f0); color: var(--ink); }
+      .shell { max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; }
+      .hero, .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+      .panel, .card { background: rgba(255,255,255,0.95); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 18px 40px rgba(63, 73, 47, 0.08); }
+      .panel { padding: 20px; }
+      .card { padding: 16px; margin-top: 12px; }
+      h1, h2 { margin: 0 0 12px; }
+      p { color: var(--muted); line-height: 1.6; }
+      .field { display: grid; gap: 8px; margin-bottom: 12px; }
+      input, select, button, textarea { font: inherit; border-radius: 12px; border: 1px solid var(--line); padding: 12px 14px; }
+      textarea { min-height: 92px; resize: vertical; }
+      button { background: var(--accent); color: white; border: none; cursor: pointer; }
+      button.alt { background: var(--accent-2); }
+      button.ghost { background: white; color: var(--ink); border: 1px solid var(--line); }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .badge { display: inline-block; padding: 6px 10px; border-radius: 999px; background: #e8f1df; color: var(--accent); font-size: 12px; }
+      .muted { color: var(--muted); }
+      .shop { display: grid; gap: 12px; margin-top: 12px; }
+      .error { color: #b42318; }
+      .success { color: #0f766e; }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <div class="hero">
+        <section class="panel">
+          <span class="badge">Local food marketplace</span>
+          <h1>Farm2Home</h1>
+          <p>A farm-to-consumer marketplace for fresh produce, seller listings, and simple order tracking.</p>
+        </section>
+        <section class="panel">
+          <h2>{{ isAuthed ? 'Profile' : 'Login / Register' }}</h2>
+          <div v-if="!isAuthed">
+            <div class="field"><input v-model="auth.name" placeholder="Full name" /></div>
+            <div class="field"><input v-model="auth.email" placeholder="Email" /></div>
+            <div class="field"><input v-model="auth.password" type="password" placeholder="Password" /></div>
+            <div class="field"><select v-model="auth.role"><option>buyer</option><option>seller</option></select></div>
+            <div class="row"><button @click="register">Create account</button><button class="alt" @click="login">Login</button></div>
+          </div>
+          <div v-else>
+            <p><strong>{{ me.name }}</strong><br />{{ me.email }}<br />{{ me.role }}</p>
+            <button class="ghost" @click="logout">Logout</button>
+          </div>
+          <p :class="messageType">{{ message }}</p>
+        </section>
+      </div>
+
+      <div class="grid" v-if="isAuthed">
+        <section class="panel">
+          <h2>List product</h2>
+          <div class="field"><input v-model="productForm.name" placeholder="Product name" /></div>
+          <div class="field"><input v-model="productForm.category" placeholder="Category" /></div>
+          <div class="field"><input v-model.number="productForm.price" type="number" placeholder="Price" /></div>
+          <div class="field"><input v-model.number="productForm.stock" type="number" placeholder="Stock" /></div>
+          <div class="field"><textarea v-model="productForm.description" placeholder="Description"></textarea></div>
+          <button @click="saveProduct">Save</button>
+        </section>
+        <section class="panel">
+          <h2>Place order</h2>
+          <div class="field">
+            <select v-model="orderForm.product_id">
+              <option value="">Select product</option>
+              <option v-for="item in products" :value="item.id" :key="item.id">{{ item.name }} ({{ item.stock }})</option>
+            </select>
+          </div>
+          <div class="field"><input v-model.number="orderForm.quantity" type="number" min="1" /></div>
+          <button @click="placeOrder">Buy now</button>
+          <div class="shop">
+            <div v-for="item in orders" :key="item.id" class="card">
+              <strong>Order #{{ item.id }}</strong>
+              <p>Product ID {{ item.product_id }} · Qty {{ item.quantity }}</p>
+              <p>Status: {{ item.status }}</p>
+            </div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Marketplace</h2>
+          <div v-for="item in products" :key="item.id" class="card">
+            <strong>{{ item.name }}</strong>
+            <p>{{ item.category }} · {{ item.price }} · Stock {{ item.stock }}</p>
+            <p>{{ item.description || 'No description.' }}</p>
+            <div class="row"><button class="ghost" @click="editProduct(item)">Edit</button><button class="alt" @click="deleteProduct(item.id)">Delete</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

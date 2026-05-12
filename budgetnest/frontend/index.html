@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BudgetNest</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+      :root {
+        --bg: #f7f4ef;
+        --card: #ffffff;
+        --ink: #1c1b18;
+        --muted: #6d665b;
+        --accent: #d97706;
+        --accent-2: #0f766e;
+        --line: #e5dacd;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: radial-gradient(circle at top, #fff8ed, #f7f4ef 48%, #f0ede7 100%); color: var(--ink); }
+      .shell { max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; }
+      .hero, .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+      .panel, .card { background: rgba(255,255,255,0.95); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 18px 40px rgba(52, 36, 16, 0.08); }
+      .panel { padding: 20px; }
+      .card { padding: 16px; margin-top: 12px; }
+      h1, h2 { margin: 0 0 12px; }
+      p { color: var(--muted); line-height: 1.6; }
+      .field { display: grid; gap: 8px; margin-bottom: 12px; }
+      input, select, button { font: inherit; border-radius: 12px; border: 1px solid var(--line); padding: 12px 14px; }
+      button { background: var(--accent); color: white; border: none; cursor: pointer; }
+      button.alt { background: var(--accent-2); }
+      button.ghost { background: white; color: var(--ink); border: 1px solid var(--line); }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+      .stat { background: #fffaf2; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+      .stat strong { display: block; font-size: 24px; }
+      .badge { display: inline-block; padding: 6px 10px; border-radius: 999px; background: #fff4df; color: var(--accent); font-size: 12px; }
+      .muted { color: var(--muted); }
+      .error { color: #b42318; }
+      .success { color: #0f766e; }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <div class="hero">
+        <section class="panel">
+          <span class="badge">Personal finance dashboard</span>
+          <h1>BudgetNest</h1>
+          <p>Track income, spending, and category budgets with a simple modern interface.</p>
+          <div class="stats" v-if="isAuthed">
+            <div class="stat"><strong>{{ totalIncome }}</strong><span class="muted">Income</span></div>
+            <div class="stat"><strong>{{ totalExpense }}</strong><span class="muted">Expense</span></div>
+            <div class="stat"><strong>{{ netBalance }}</strong><span class="muted">Balance</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>{{ isAuthed ? 'Account' : 'Login / Register' }}</h2>
+          <div v-if="!isAuthed">
+            <div class="field"><input v-model="auth.name" placeholder="Full name" /></div>
+            <div class="field"><input v-model="auth.email" placeholder="Email" /></div>
+            <div class="field"><input v-model="auth.password" type="password" placeholder="Password" /></div>
+            <div class="row"><button @click="register">Create account</button><button class="alt" @click="login">Login</button></div>
+          </div>
+          <div v-else>
+            <p><strong>{{ me.name }}</strong><br />{{ me.email }}</p>
+            <button class="ghost" @click="logout">Logout</button>
+          </div>
+          <p :class="messageType">{{ message }}</p>
+        </section>
+      </div>
+
+      <div class="grid" v-if="isAuthed">
+        <section class="panel">
+          <h2>New transaction</h2>
+          <div class="field"><input v-model="transaction.title" placeholder="Title" /></div>
+          <div class="field"><input v-model="transaction.category" placeholder="Category" /></div>
+          <div class="field"><input v-model.number="transaction.amount" type="number" placeholder="Amount" /></div>
+          <div class="field">
+            <select v-model="transaction.kind"><option>Income</option><option>Expense</option></select>
+          </div>
+          <div class="field"><input v-model="transaction.transaction_date" placeholder="Date" /></div>
+          <button @click="saveTransaction">Save</button>
+        </section>
+        <section class="panel">
+          <h2>Budgets</h2>
+          <div class="field"><input v-model="budget.category" placeholder="Category" /></div>
+          <div class="field"><input v-model.number="budget.limit_amount" type="number" placeholder="Budget limit" /></div>
+          <div class="field"><input v-model="budget.month" placeholder="Month" /></div>
+          <button @click="saveBudget">Save budget</button>
+        </section>
+        <section class="panel">
+          <h2>Transactions</h2>
+          <div v-for="item in transactions" :key="item.id" class="card">
+            <strong>{{ item.title }}</strong>
+            <p>{{ item.category }} · {{ item.kind }} · {{ item.amount }}</p>
+            <div class="row"><button class="ghost" @click="editTransaction(item)">Edit</button><button class="alt" @click="deleteTransaction(item.id)">Delete</button></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Budget targets</h2>
+          <div v-for="item in budgets" :key="item.id" class="card">
+            <strong>{{ item.category }}</strong>
+            <p>{{ item.month }} · Limit {{ item.limit_amount }}</p>
+            <div class="row"><button class="ghost" @click="editBudget(item)">Edit</button><button class="alt" @click="deleteBudget(item.id)">Delete</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

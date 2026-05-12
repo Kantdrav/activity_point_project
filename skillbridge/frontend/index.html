@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SkillBridge</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f7fb;
+        --card: #ffffff;
+        --ink: #162033;
+        --muted: #5f6b84;
+        --accent: #1d72f3;
+        --accent-2: #15b8a6;
+        --line: #dbe3f0;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        background: linear-gradient(135deg, #e9f2ff 0%, #f7f9fc 45%, #eefaf8 100%);
+        color: var(--ink);
+      }
+      .shell { max-width: 1180px; margin: 0 auto; padding: 32px 20px 48px; }
+      .hero {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+      .panel {
+        background: rgba(255,255,255,0.9);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 20px 50px rgba(19, 43, 84, 0.08);
+      }
+      h1, h2, h3 { margin: 0 0 12px; }
+      p { color: var(--muted); line-height: 1.6; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+      .field { display: grid; gap: 8px; margin-bottom: 12px; }
+      input, select, textarea, button {
+        font: inherit;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        padding: 12px 14px;
+      }
+      textarea { min-height: 88px; resize: vertical; }
+      button { background: var(--accent); color: white; border: none; cursor: pointer; }
+      button.alt { background: var(--accent-2); }
+      button.ghost { background: white; color: var(--ink); border: 1px solid var(--line); }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: white;
+        padding: 16px;
+        margin-top: 12px;
+      }
+      .muted { color: var(--muted); }
+      .badge { display: inline-flex; align-items: center; padding: 6px 10px; background: #edf4ff; color: var(--accent); border-radius: 999px; font-size: 12px; }
+      .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+      .stat { padding: 14px; border-radius: 14px; background: #f8fbff; border: 1px solid var(--line); }
+      .stat strong { display: block; font-size: 24px; margin-bottom: 4px; }
+      .error { color: #c62828; }
+      .success { color: #0d7a65; }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <div class="hero">
+        <section class="panel">
+          <span class="badge">Placement prep dashboard</span>
+          <h1>SkillBridge</h1>
+          <p>Track internships, companies, deadlines, and interview progress in one clean workflow.</p>
+          <div class="stats" v-if="isAuthed">
+            <div class="stat"><strong>{{ applications.length }}</strong><span class="muted">Applications</span></div>
+            <div class="stat"><strong>{{ statusCount('Interview') }}</strong><span class="muted">Interviews</span></div>
+            <div class="stat"><strong>{{ statusCount('Offered') }}</strong><span class="muted">Offers</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>{{ isAuthed ? 'Profile' : 'Login / Register' }}</h2>
+          <div v-if="!isAuthed">
+            <div class="field"><input v-model="auth.name" placeholder="Full name" /></div>
+            <div class="field"><input v-model="auth.email" placeholder="Email" /></div>
+            <div class="field"><input v-model="auth.password" type="password" placeholder="Password" /></div>
+            <div class="row">
+              <button @click="register">Create account</button>
+              <button class="alt" @click="login">Login</button>
+            </div>
+          </div>
+          <div v-else>
+            <p><strong>{{ me.name }}</strong><br />{{ me.email }}</p>
+            <div class="row"><button class="ghost" @click="logout">Logout</button></div>
+          </div>
+          <p :class="messageType">{{ message }}</p>
+        </section>
+      </div>
+
+      <div class="grid" v-if="isAuthed">
+        <section class="panel">
+          <h2>Add application</h2>
+          <div class="field"><input v-model="form.company" placeholder="Company" /></div>
+          <div class="field"><input v-model="form.role" placeholder="Role" /></div>
+          <div class="field">
+            <select v-model="form.status">
+              <option>Applied</option>
+              <option>Shortlisted</option>
+              <option>Interview</option>
+              <option>Offered</option>
+              <option>Rejected</option>
+            </select>
+          </div>
+          <div class="field"><input v-model="form.deadline" placeholder="Deadline" /></div>
+          <div class="field"><textarea v-model="form.notes" placeholder="Notes"></textarea></div>
+          <button @click="saveApplication">Save</button>
+        </section>
+        <section class="panel">
+          <h2>Your pipeline</h2>
+          <div v-for="item in applications" :key="item.id" class="card">
+            <strong>{{ item.company }}</strong>
+            <p>{{ item.role }} · {{ item.status }}</p>
+            <p class="muted">Deadline: {{ item.deadline || 'N/A' }}</p>
+            <p>{{ item.notes || 'No notes yet.' }}</p>
+            <div class="row">
+              <button class="ghost" @click="startEdit(item)">Edit</button>
+              <button class="alt" @click="removeApplication(item.id)">Delete</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
